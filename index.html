@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Certified Signee</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #ff7a00, #ffb347);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      background: rgba(255,255,255,0.95);
+      padding: 20px;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+    h2 { margin-bottom: 10px; }
+    input, button, select { width: 100%; margin: 8px 0; padding: 12px; border-radius: 12px; border: 1px solid #ddd; }
+    button { background: #ff7a00; color: white; border: none; cursor: pointer; font-weight: 600; }
+    canvas { margin-top: 15px; width: 100%; border-radius: 12px; }
+    .share-buttons { display: flex; justify-content: space-between; margin-top: 10px; }
+    .share-buttons button { width: 48%; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🔶 Certified Signee</h2>
+    <input type="text" id="name" placeholder="Full Name" />
+    <input type="text" id="title" placeholder="Role / Title" />
+    <input type="text" id="company" placeholder="Community / Project" />
+    <input type="file" id="upload" accept="image/*" />
+    <select id="theme">
+      <option value="orange">🟧 Orange Brand</option>
+      <option value="dark">🖤 Dark Professional</option>
+      <option value="gold">🏆 Gold Premium</option>
+      <option value="neon">🌐 Neon Futuristic</option>
+    </select>
+    <button onclick="generateCard()">Generate Badge</button>
+    <button onclick="downloadCard()">Download HD</button>
+    <div class="share-buttons">
+      <button onclick="shareTelegram()">Share Telegram</button>
+      <button onclick="shareWhatsApp()">Share WhatsApp</button>
+    </div>
+    <canvas id="cardCanvas"></canvas>
+  </div>
+
+  <script>
+    let uploadedImage = null;
+    let currentID = '';
+
+    document.getElementById("upload").addEventListener("change", function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        uploadedImage = new Image();
+        uploadedImage.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function generateID() { return "SIG-" + Math.floor(100000 + Math.random() * 900000); }
+
+    function generateCard() {
+      const canvas = document.getElementById("cardCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const name = document.getElementById("name").value;
+      const title = document.getElementById("title").value;
+      const company = document.getElementById("company").value;
+      const theme = document.getElementById("theme").value;
+
+      currentID = generateID();
+      const date = new Date().toLocaleDateString();
+
+      // Responsive canvas dimensions
+      const containerWidth = Math.min(window.innerWidth - 40, 420);
+      const aspectRatio = 600 / 350;
+      const canvasWidth = containerWidth;
+      const canvasHeight = canvasWidth / aspectRatio;
+      canvas.width = canvasWidth;
+      canvas.height = canvasHeight;
+
+      // Scale context to maintain HD drawing
+      const scaleX = canvasWidth / 600;
+      const scaleY = canvasHeight / 350;
+      ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+
+      // Theme settings
+      let bgColor, accentColor, textColor, watermarkColor;
+      switch(theme) {
+        case 'dark': bgColor='#222'; accentColor='#ff7a00'; textColor='#fff'; watermarkColor='rgba(255,255,255,0.05)'; break;
+        case 'gold': bgColor='#3a2f0b'; accentColor='#ffd700'; textColor='#fff'; watermarkColor='rgba(255,215,0,0.08)'; break;
+        case 'neon': bgColor='#0d0d0d'; accentColor='#00fff7'; textColor='#0fffcc'; watermarkColor='rgba(0,255,247,0.1)'; break;
+        default: bgColor='#111'; accentColor='#ff7a00'; textColor='#fff'; watermarkColor='rgba(255,255,255,0.05)';
+      }
+
+      // Background
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 600, 350);
+
+      // Watermark "SIGN" stylized
+      ctx.fillStyle = watermarkColor;
+      ctx.font = "bold 100px Orbitron";
+      ctx.textAlign = "center";
+      ctx.fillText("SIGN", 300, 180);
+
+      // Profile Image
+      if (uploadedImage) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(90, 170, 60, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(uploadedImage, 30, 110, 120, 120);
+        ctx.restore();
+      }
+
+      // Text info
+      ctx.textAlign = "left";
+      ctx.fillStyle = textColor;
+      ctx.font = "bold 26px Poppins";
+      ctx.fillText(name || "Your Name", 180, 140);
+      ctx.font = "16px Poppins";
+      ctx.fillStyle = textColor === '#fff' ? '#ccc' : '#aaa';
+      ctx.fillText(title || "Role", 180, 170);
+      ctx.fillText(company || "Community", 180, 200);
+
+      // ID & Date
+      ctx.fillStyle = accentColor;
+      ctx.font = "bold 14px Poppins";
+      ctx.fillText(currentID, 180, 240);
+      ctx.fillStyle = textColor === '#fff' ? '#ccc' : '#aaa';
+      ctx.fillText("Issued: " + date, 180, 265);
+
+      // Certified Signee
+      ctx.fillStyle = accentColor;
+      ctx.fillText("CERTIFIED SIGNEE", 180, 300);
+
+      // QR Code
+      const qrCanvas = document.createElement('canvas');
+      QRCode.toCanvas(qrCanvas, `https://sign.global/user/${currentID}`, { width: 100, margin: 0 }, function (error) {
+        if (error) console.error(error);
+        ctx.drawImage(qrCanvas, 470, 240, 100, 100);
+      });
+    }
+
+    function downloadCard() {
+      const canvas = document.getElementById("cardCanvas");
+      const link = document.createElement("a");
+      link.download = "certified-signee.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    function shareTelegram() {
+      const url = encodeURIComponent(`https://sign.global/user/${currentID}`);
+      window.open(`https://t.me/share/url?url=${url}`, '_blank');
+    }
+
+    function shareWhatsApp() {
+      const url = encodeURIComponent(`https://sign.global/user/${currentID}`);
+      window.open(`https://api.whatsapp.com/send?text=${url}`, '_blank');
+    }
+
+    window.addEventListener('resize', generateCard);
+  </script>
+</body>
+</html>
